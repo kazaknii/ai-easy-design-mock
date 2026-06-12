@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AIかんたんデザイン注文 — UIモックアップ（構想デモ）</title>
+<style>
+  :root{
+    --cream:#FBF6EE;
+    --paper:#FFFFFF;
+    --ink:#2B3A4A;
+    --kaki:#E8762C;       /* 柿色アクセント */
+    --kaki-dark:#C95F1B;
+    --green:#3E8E5A;
+    --warn-bg:#FFF4E0;
+    --warn-bd:#E8A23C;
+    --ok:#3E8E5A;
+    --note-bg:#FFFBD6;
+    --note-bd:#D9C545;
+    --radius:18px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic Medium","Meiryo",sans-serif;
+    background:#EDE7DC;
+    color:var(--ink);
+    min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+  }
+  /* ===== デモ用ヘッダー（モックの額縁・閲覧者＝社内向け） ===== */
+  .demo-bar{
+    width:100%;background:var(--ink);color:#fff;
+    padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  }
+  .demo-bar .t{font-size:13px;letter-spacing:.04em;}
+  .demo-bar .t b{font-size:14px;}
+  .demo-bar button{
+    background:var(--kaki);color:#fff;border:none;border-radius:999px;
+    padding:8px 14px;font-size:13px;font-weight:700;cursor:pointer;
+  }
+  .demo-bar button[aria-pressed="true"]{background:#5B8DB8;}
+  /* ===== スマホ枠 ===== */
+  .phone{
+    width:100%;max-width:430px;background:var(--cream);
+    min-height:calc(100vh - 46px);
+    display:flex;flex-direction:column;position:relative;
+    box-shadow:0 0 40px rgba(0,0,0,.18);
+  }
+  /* ===== 画面共通 ===== */
+  section{display:none;flex:1;flex-direction:column;padding:22px 20px 110px;}
+  section.active{display:flex;}
+  .ai-msg{
+    display:flex;gap:12px;align-items:flex-start;margin-bottom:18px;
+  }
+  .ai-face{
+    flex:0 0 56px;width:56px;height:56px;border-radius:50%;
+    background:var(--kaki);display:flex;align-items:center;justify-content:center;
+    font-size:30px;box-shadow:0 3px 0 var(--kaki-dark);
+  }
+  .bubble{
+    background:var(--paper);border-radius:4px var(--radius) var(--radius) var(--radius);
+    padding:16px 18px;font-size:19px;line-height:1.65;font-weight:600;
+    box-shadow:0 2px 6px rgba(43,58,74,.08);
+  }
+  .bubble small{display:block;font-size:14px;font-weight:500;color:#6B7886;margin-top:6px;}
+  /* 大きな選択カード */
+  .cards{display:flex;flex-direction:column;gap:14px;margin-top:6px;}
+  .card{
+    background:var(--paper);border:3px solid #E3DACB;border-radius:var(--radius);
+    padding:18px 20px;font-size:21px;font-weight:700;color:var(--ink);
+    display:flex;align-items:center;gap:14px;cursor:pointer;text-align:left;
+    transition:transform .06s, border-color .06s;width:100%;
+  }
+  .card .emoji{font-size:30px;flex:0 0 38px;text-align:center;}
+  .card:active{transform:scale(.98);}
+  .card.sel,.card:hover{border-color:var(--kaki);}
+  .card small{display:block;font-size:14px;font-weight:500;color:#6B7886;}
+  /* 入力 */
+  .field{margin:10px 0 4px;}
+  .field label{font-size:16px;font-weight:700;display:block;margin-bottom:8px;}
+  .field input{
+    width:100%;font-size:22px;padding:14px 16px;border:3px solid #E3DACB;
+    border-radius:14px;background:#fff;font-weight:700;color:var(--ink);
+  }
+  .field input:focus{outline:none;border-color:var(--kaki);}
+  /* 下部ボタン */
+  .actions{
+    position:absolute;left:0;right:0;bottom:0;padding:14px 20px 22px;
+    background:linear-gradient(transparent,var(--cream) 30%);
+    display:flex;gap:10px;
+  }
+  .btn{
+    flex:1;border:none;border-radius:999px;padding:18px 10px;
+    font-size:21px;font-weight:800;cursor:pointer;letter-spacing:.05em;
+  }
+  .btn-main{background:var(--kaki);color:#fff;box-shadow:0 4px 0 var(--kaki-dark);}
+  .btn-main:active{transform:translateY(2px);box-shadow:0 2px 0 var(--kaki-dark);}
+  .btn-sub{background:#fff;color:var(--ink);border:3px solid #E3DACB;flex:0 0 32%;font-size:17px;}
+  /* 進捗ドット */
+  .dots{display:flex;gap:8px;justify-content:center;margin-bottom:18px;}
+  .dots i{width:10px;height:10px;border-radius:50%;background:#DDD2BE;}
+  .dots i.on{background:var(--kaki);}
+  /* 生成中 */
+  .gen-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;}
+  .spinner{
+    width:74px;height:74px;border-radius:50%;
+    border:8px solid #EADFCC;border-top-color:var(--kaki);
+    animation:spin 1s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .gen-text{font-size:20px;font-weight:700;text-align:center;line-height:1.7;}
+  .gen-steps{font-size:15px;color:#6B7886;text-align:center;line-height:2;}
+  .gen-steps .done::before{content:"✔ ";color:var(--ok);font-weight:900;}
+  /* デザイン案 */
+  .design-grid{display:flex;flex-direction:column;gap:16px;}
+  .design-opt{
+    background:#fff;border:3px solid #E3DACB;border-radius:var(--radius);
+    padding:14px;cursor:pointer;display:flex;gap:14px;align-items:center;
+  }
+  .design-opt.sel{border-color:var(--kaki);background:#FFF8F0;}
+  .design-opt svg{flex:0 0 120px;border-radius:10px;background:#F4EEE2;}
+  .design-opt .d-label{font-size:17px;font-weight:700;line-height:1.5;}
+  .design-opt .d-label small{display:block;font-weight:500;color:#6B7886;font-size:13px;margin-top:4px;}
+  /* 適性チェック */
+  .check-list{display:flex;flex-direction:column;gap:12px;margin-top:4px;}
+  .check{
+    background:#fff;border-radius:14px;padding:14px 16px;
+    border-left:6px solid var(--ok);box-shadow:0 2px 6px rgba(43,58,74,.07);
+    opacity:0;transform:translateY(8px);transition:opacity .4s, transform .4s;
+  }
+  .check.show{opacity:1;transform:none;}
+  .check.warn{border-left-color:var(--warn-bd);}
+  .check .h{font-size:16px;font-weight:800;display:flex;gap:8px;align-items:center;}
+  .check .h .tag{
+    font-size:12px;font-weight:700;border-radius:6px;padding:2px 8px;color:#fff;background:var(--ok);
+  }
+  .check.warn .h .tag{background:var(--warn-bd);}
+  .check p{font-size:14px;color:#4A5868;margin-top:6px;line-height:1.6;}
+  .check .fix{
+    margin-top:8px;background:var(--warn-bg);border-radius:10px;padding:10px 12px;
+    font-size:14px;font-weight:700;color:var(--kaki-dark);
+  }
+  .ba{display:flex;gap:10px;margin-top:10px;align-items:center;justify-content:center;}
+  .ba .cell{text-align:center;font-size:12px;color:#6B7886;font-weight:700;}
+  .ba svg{background:#F4EEE2;border-radius:8px;display:block;margin-bottom:4px;}
+  .ba .arrow{font-size:22px;color:var(--kaki);font-weight:900;}
+  /* プレビュー */
+  .tee-wrap{display:flex;flex-direction:column;align-items:center;gap:14px;}
+  .proposal{
+    background:#fff;border-radius:14px;padding:14px 16px;font-size:17px;font-weight:700;
+    line-height:1.6;box-shadow:0 2px 6px rgba(43,58,74,.07);width:100%;
+  }
+  .proposal::before{content:"🤖 ";}
+  .opt-row{display:flex;gap:10px;width:100%;}
+  .opt-row .chip{
+    flex:1;background:#fff;border:3px solid #E3DACB;border-radius:12px;padding:12px 6px;
+    text-align:center;font-size:16px;font-weight:700;cursor:pointer;
+  }
+  .opt-row .chip.sel{border-color:var(--kaki);background:#FFF8F0;}
+  /* 完了 */
+  .done-box{
+    background:#fff;border-radius:var(--radius);padding:22px 20px;text-align:center;
+    box-shadow:0 2px 8px rgba(43,58,74,.08);
+  }
+  .done-box .big{font-size:23px;font-weight:900;line-height:1.6;}
+  .price-row{display:flex;justify-content:space-between;font-size:17px;font-weight:700;padding:10px 4px;border-bottom:2px dashed #E3DACB;}
+  .price-row.total{font-size:20px;color:var(--kaki-dark);border:none;}
+  /* 解説ノート（解説モードでのみ表示） */
+  .note{
+    display:none;background:var(--note-bg);border:2px dashed var(--note-bd);
+    border-radius:12px;padding:12px 14px;font-size:13.5px;line-height:1.7;margin:14px 0 2px;color:#5C5410;
+  }
+  .note b{color:#3E3A05;}
+  body.explain .note{display:block;}
+  .note::before{content:"💡 実装メモ：";font-weight:900;}
+  h1.scr{font-size:22px;font-weight:900;margin-bottom:14px;letter-spacing:.02em;}
+  .center{flex:1;display:flex;flex-direction:column;justify-content:center;gap:20px;}
+  .hero-emoji{font-size:64px;text-align:center;}
+  .hero-t{font-size:26px;font-weight:900;text-align:center;line-height:1.6;}
+  .hero-s{font-size:17px;text-align:center;color:#4A5868;line-height:1.8;font-weight:600;}
+</style>
+</head>
+<body>
+
+<div class="demo-bar">
+  <div class="t"><b>UIモックアップ</b>｜AIかんたんデザイン注文（構想デモ・画像生成はダミー）</div>
+  <button id="explainBtn" aria-pressed="false" onclick="toggleExplain()">解説モード OFF</button>
+</div>
+
+<div class="phone">
+
+  <!-- ===== 0. ようこそ ===== -->
+  <section id="s0" class="active">
+    <div class="center">
+      <div class="hero-emoji">👕✨</div>
+      <div class="hero-t">じぶんだけの<br>Tシャツを つくろう</div>
+      <div class="hero-s">むずかしい そうさは ありません。<br>AIが おはなししながら<br>いっしょに つくります。</div>
+      <div class="note">入口で機能を並べない。<b>「対話で作る」一本道</b>にして選択肢ゼロで開始。デザインスキル不要層（人口の約50%）＋高齢者の離脱要因「考えさせられる」を入口から排除する。</div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-main" onclick="go('s1')">はじめる</button>
+    </div>
+  </section>
+
+  <!-- ===== 1. Q1 だれに ===== -->
+  <section id="s1">
+    <div class="dots"><i class="on"></i><i></i><i></i></div>
+    <div class="ai-msg"><div class="ai-face">🤖</div>
+      <div class="bubble">こんにちは！<br>どなたのための Tシャツですか？</div>
+    </div>
+    <div class="cards">
+      <button class="card" onclick="pick(this,'s2')"><span class="emoji">👦</span>孫・子ども に あげたい</button>
+      <button class="card" onclick="pick(this,'s2')"><span class="emoji">👪</span>家族みんな で おそろい</button>
+      <button class="card" onclick="pick(this,'s2')"><span class="emoji">🙋</span>じぶん で 着たい</button>
+    </div>
+    <div class="note">テンプレート選択ではなく<b>AIインタビュー形式</b>。「お孫さんにあげるんですか？」と聞かれて答えるだけ＝1画面1質問・大ボタン・敬体。発注者が思考停止しない＝離脱しない。</div>
+  </section>
+
+  <!-- ===== 2. Q2 どんな場面 ===== -->
+  <section id="s2">
+    <div class="dots"><i class="on"></i><i class="on"></i><i></i></div>
+    <div class="ai-msg"><div class="ai-face">🤖</div>
+      <div class="bubble">すてきですね！<br>どんな ばめんで 着ますか？</div>
+    </div>
+    <div class="cards">
+      <button class="card" onclick="pick(this,'s3')"><span class="emoji">🏃</span>運動会・スポーツ<small>おうえんTシャツ に ぴったり</small></button>
+      <button class="card" onclick="pick(this,'s3')"><span class="emoji">🎂</span>たんじょうび</button>
+      <button class="card" onclick="pick(this,'s3')"><span class="emoji">🌸</span>ふだんから 着たい</button>
+    </div>
+  </section>
+
+  <!-- ===== 3. Q3 名前と好きなもの ===== -->
+  <section id="s3">
+    <div class="dots"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+    <div class="ai-msg"><div class="ai-face">🤖</div>
+      <div class="bubble">さいごの しつもんです。<br>お孫さんの おなまえと、<br>すきなものを おしえてください。<small>はなして入力もできます 🎤</small></div>
+    </div>
+    <div class="field">
+      <label>おなまえ（ニックネームでも OK）</label>
+      <input type="text" value="ゆうと">
+    </div>
+    <div class="field">
+      <label>すきなもの</label>
+      <input type="text" value="きょうりゅう">
+    </div>
+    <div class="note">自由入力はこの1画面だけ・音声入力対応。ここで得た「ゆうと×恐竜×運動会」が生成プロンプトの素材。<b>プロンプトを書かせない</b>のが肝。</div>
+    <div class="actions">
+      <button class="btn btn-sub" onclick="go('s2')">もどる</button>
+      <button class="btn btn-main" onclick="go('s4');runGen()">AIに おまかせ！</button>
+    </div>
+  </section>
+
+  <!-- ===== 4. 生成中 ===== -->
+  <section id="s4">
+    <div class="gen-wrap">
+      <div class="spinner"></div>
+      <div class="gen-text">AIが デザインを<br>かんがえています…</div>
+      <div class="gen-steps" id="genSteps">
+        <div id="g1">運動会らしい あかるい色を えらんでいます</div>
+        <div id="g2">きょうりゅうの イラストを かいています</div>
+        <div id="g3">プリントできる かたちに ととのえています</div>
+      </div>
+    </div>
+    <div class="note">「プリントできる かたちに ととのえています」＝生成段階から<b>加工方式の制約をプロンプトに焼き込む</b>（最低線幅・色数上限・ベタ塗り指定）。後工程の修正を減らす設計。生成は本モックではダミー（実装時は画像生成API）。</div>
+  </section>
+
+  <!-- ===== 5. デザイン3案 ===== -->
+  <section id="s5">
+    <div class="ai-msg"><div class="ai-face">🤖</div>
+      <div class="bubble">3つ できました！<br>すきなものを えらんでください。</div>
+    </div>
+    <div class="design-grid">
+      <button class="design-opt sel" onclick="selDesign(this)">
+        <svg viewBox="0 0 120 120" width="120" height="120">
+          <circle cx="60" cy="60" r="46" fill="#FFE9A8"/>
+          <ellipse cx="55" cy="72" rx="26" ry="16" fill="#3E8E5A"/>
+          <circle cx="78" cy="52" r="12" fill="#3E8E5A"/>
+          <rect x="70" y="58" width="12" height="16" rx="6" fill="#3E8E5A"/>
+          <circle cx="82" cy="49" r="2.4" fill="#fff"/>
+          <path d="M34 78 l-8 8 M44 82 l-6 9 M56 84 l-2 10" stroke="#3E8E5A" stroke-width="5" stroke-linecap="round"/>
+          <text x="60" y="26" font-size="13" font-weight="900" text-anchor="middle" fill="#C95F1B">ゆうと がんばれ!</text>
+        </svg>
+        <div class="d-label">あんA｜元気な きょうりゅう<small>名前入り・大きくはっきり</small></div>
+      </button>
+      <button class="design-opt" onclick="selDesign(this)">
+        <svg viewBox="0 0 120 120" width="120" height="120">
+          <rect x="14" y="40" width="92" height="44" rx="22" fill="#3E8E5A"/>
+          <text x="60" y="68" font-size="17" font-weight="900" text-anchor="middle" fill="#fff">YUTO 🦖</text>
+          <text x="60" y="100" font-size="11" font-weight="700" text-anchor="middle" fill="#2B3A4A">うんどうかい 2026</text>
+        </svg>
+        <div class="d-label">あんB｜ゼッケンふう<small>チームでおそろいにも</small></div>
+      </button>
+      <button class="design-opt" onclick="selDesign(this)">
+        <svg viewBox="0 0 120 120" width="120" height="120">
+          <circle cx="60" cy="56" r="34" fill="#E8762C"/>
+          <ellipse cx="60" cy="62" rx="20" ry="12" fill="#fff"/>
+          <circle cx="74" cy="46" r="9" fill="#fff"/>
+          <text x="60" y="106" font-size="12" font-weight="900" text-anchor="middle" fill="#2B3A4A">はしれ！ゆうと</text>
+        </svg>
+        <div class="d-label">あんC｜夕やけ シルエット<small>シンプルで大人っぽい</small></div>
+      </button>
+    </div>
+    <div class="note">案は<b>3つだけ</b>（多いと選べない）。「気に入らない→もう一度」は1タップで再生成。テンプレ選びと違い「自分の話から生まれた案」なので愛着が先に立つ。</div>
+    <div class="actions">
+      <button class="btn btn-sub" onclick="go('s4');runGen()">べつの案</button>
+      <button class="btn btn-main" onclick="go('s6');runChecks()">これにする</button>
+    </div>
+  </section>
+
+  <!-- ===== 6. プリント適性チェック（主役） ===== -->
+  <section id="s6">
+    <div class="ai-msg"><div class="ai-face">🤖</div>
+      <div class="bubble">きれいに プリントできるか、<br>AIが かくにんしています。</div>
+    </div>
+    <div class="check-list">
+      <div class="check warn" id="c1">
+        <div class="h"><span class="tag">自動修正</span>ほそい線が 3か所 ありました</div>
+        <p>ほそすぎる線は、プリントすると はがれたり 消えたり することがあります。</p>
+        <div class="fix">→ 線を ふとく しました（0.7mm → 1.5mm）</div>
+        <div class="ba">
+          <div class="cell">
+            <svg width="84" height="44" viewBox="0 0 84 44"><path d="M8 32 l14-18 M30 34 l12-22 M50 36 l10-24" stroke="#3E8E5A" stroke-width="1" stroke-linecap="round"/></svg>
+            修正まえ
+          </div>
+          <div class="arrow">→</div>
+          <div class="cell">
+            <svg width="84" height="44" viewBox="0 0 84 44"><path d="M8 32 l14-18 M30 34 l12-22 M50 36 l10-24" stroke="#3E8E5A" stroke-width="4.5" stroke-linecap="round"/></svg>
+            修正ごす（はがれません）
+          </div>
+        </div>
+      </div>
+      <div class="check warn" id="c2">
+        <div class="h"><span class="tag">自動修正</span>そらの グラデーションを 見つけました</div>
+        <p>えらんだ プリントほうほうでは、色が だんだん変わる ぬりかたは にがてです。</p>
+        <div class="fix">→ きれいな ベタぬり 2色に かえました（見た目は ほぼ同じです）</div>
+      </div>
+      <div class="check" id="c3">
+        <div class="h"><span class="tag">OK</span>色のかず：見た目 26,000色 → ほんとうは 3色</div>
+        <p>ふちの ぼかしを のぞくと 3色です。シルクスクリーン印刷でも きれいに作れます。</p>
+      </div>
+      <div class="check" id="c4">
+        <div class="h"><span class="tag">OK</span>ふちの「ぬりたし」を 3mm たしました</div>
+        <p>はしっこに 白い線が のこらないように、AIが まわりを すこし のばしました。</p>
+      </div>
+    </div>
+    <div class="note"><b>本モックの主役。</b>「加工方法を理解したAI」＝細線（DTF剥がれ）・グラデ（DTF不可）・色数（シルク制限／アンチエイリアス2.6万色→実質色数判定）・塗り足し、の4大トラブルを発注前に自動検出→自動修正。ユーザーには専門用語を見せず「はがれません」「きれいに作れます」に翻訳。各検出機能を生成AI前提で発注UI側に内蔵する構想。</div>
+    <div class="actions">
+      <button class="btn btn-main" onclick="go('s7')">プリントの ようすを 見る</button>
+    </div>
+  </section>
+
+  <!-- ===== 7. Tシャツプレビュー ===== -->
+  <section id="s7">
+    <div class="tee-wrap">
+      <svg viewBox="0 0 260 240" width="86%" style="max-width:300px">
+        <path d="M70 28 L100 14 Q130 30 160 14 L190 28 L226 64 L196 92 L190 86 L190 218 Q130 230 70 218 L70 86 L64 92 L34 64 Z"
+              fill="#fff" stroke="#D8CDB8" stroke-width="3"/>
+        <g transform="translate(83,86) scale(0.78)">
+          <circle cx="60" cy="60" r="46" fill="#FFE9A8"/>
+          <ellipse cx="55" cy="72" rx="26" ry="16" fill="#3E8E5A"/>
+          <circle cx="78" cy="52" r="12" fill="#3E8E5A"/>
+          <rect x="70" y="58" width="12" height="16" rx="6" fill="#3E8E5A"/>
+          <circle cx="82" cy="49" r="2.4" fill="#fff"/>
+          <path d="M34 78 l-8 8 M44 82 l-6 9 M56 84 l-2 10" stroke="#3E8E5A" stroke-width="5" stroke-linecap="round"/>
+          <text x="60" y="26" font-size="13" font-weight="900" text-anchor="middle" fill="#C95F1B">ゆうと がんばれ!</text>
+        </g>
+      </svg>
+      <div class="proposal">むねの まんなか・はば 20cm が いちばん はえます。この位置で よろしいですか？</div>
+      <div class="opt-row">
+        <button class="chip sel" onclick="selChip(this)">はい、おまかせ</button>
+        <button class="chip" onclick="selChip(this)">位置を かえる</button>
+      </div>
+      <div class="opt-row">
+        <button class="chip" onclick="selChip2(this)">白</button>
+        <button class="chip sel" onclick="selChip2(this)">クリーム</button>
+        <button class="chip" onclick="selChip2(this)">水色</button>
+      </div>
+    </div>
+    <div class="note">サイズ・配置も<b>考えさせず先に提案</b>→「はい」だけで進む。「変に考えさせて離脱されるより、いかにスムーズに提案へ持っていくか」の実装。生地色は背景色とデザインのコントラストをAIが判定して並べ替える。</div>
+    <div class="actions">
+      <button class="btn btn-sub" onclick="go('s6')">もどる</button>
+      <button class="btn btn-main" onclick="go('s8')">これで きめる</button>
+    </div>
+  </section>
+
+  <!-- ===== 8. 完了 ===== -->
+  <section id="s8">
+    <div class="center">
+      <div class="done-box">
+        <div class="hero-emoji">🎉</div>
+        <div class="big">ゆうとくんの<br>おうえんTシャツが<br>できました！</div>
+        <div style="margin-top:16px">
+          <div class="price-row"><span>Tシャツ（130cm・クリーム）</span><span>1まい</span></div>
+          <div class="price-row"><span>おとどけ</span><span>さいたん 翌日</span></div>
+          <div class="price-row total"><span>おかいけい</span><span>2,980円</span></div>
+        </div>
+      </div>
+      <div class="note">最後まで<b>金額と納期以外の判断を求めない</b>。「最短当日出荷キャパ日本最大級」の納期力はこのUIの裏付け資産＝"明日の運動会に間に合う"が高齢者・ライト層への殺し文句になる。家族共有ボタンで「孫の親」へ波及→新規獲得ループ。</div>
+    </div>
+    <div class="actions">
+      <button class="btn btn-sub" onclick="go('s0')">さいしょへ</button>
+      <button class="btn btn-main">ちゅうもんに すすむ</button>
+    </div>
+  </section>
+
+</div>
+
+<script>
+function go(id){
+  document.querySelectorAll('section').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({top:0});
+}
+function pick(el,next){
+  el.classList.add('sel');
+  setTimeout(()=>go(next),220);
+}
+function runGen(){
+  ['g1','g2','g3'].forEach((id,i)=>{
+    const e=document.getElementById(id);e.classList.remove('done');
+    setTimeout(()=>e.classList.add('done'),700*(i+1));
+  });
+  setTimeout(()=>go('s5'),2600);
+}
+function runChecks(){
+  ['c1','c2','c3','c4'].forEach((id,i)=>{
+    const e=document.getElementById(id);e.classList.remove('show');
+    setTimeout(()=>e.classList.add('show'),450*(i+1));
+  });
+}
+function selDesign(el){
+  document.querySelectorAll('.design-opt').forEach(d=>d.classList.remove('sel'));
+  el.classList.add('sel');
+}
+function selChip(el){
+  el.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.remove('sel'));
+  el.classList.add('sel');
+}
+function selChip2(el){selChip(el);}
+function toggleExplain(){
+  const b=document.getElementById('explainBtn');
+  const on=document.body.classList.toggle('explain');
+  b.setAttribute('aria-pressed',on);
+  b.textContent='解説モード '+(on?'ON':'OFF');
+}
+</script>
+</body>
+</html>
